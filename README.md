@@ -24,3 +24,6 @@ O workflow usa os Repository Secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_P
 
 
 Build de validação da assinatura permanente: configuração dos Secrets atualizada em 16/12/2026.
+
+
+Validação da nova chave de assinatura: workflow acionado após atualização dos Repository Secrets.
