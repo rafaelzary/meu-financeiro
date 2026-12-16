@@ -28,7 +28,7 @@ private val toolPanel = Color(0xFF1B2629)
 private val toolMuted = Color(0xFF9AABAA)
 private fun toolMoney(v: Double) = NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(v)
 
-private fun makeBackup(prefs: SharedPreferences): String {
+internal fun makeBackup(prefs: SharedPreferences): String {
     return JSONObject()
         .put("app", "Meu Financeiro")
         .put("backup_version", 1)
@@ -40,7 +40,7 @@ private fun makeBackup(prefs: SharedPreferences): String {
         .toString(2)
 }
 
-private fun writeAutomaticBackup(context: Context, prefs: SharedPreferences) {
+internal fun writeAutomaticBackup(context: Context, prefs: SharedPreferences) {
     runCatching {
         File(context.filesDir, "backup_automatico.json").writeText(makeBackup(prefs), Charsets.UTF_8)
     }
@@ -74,15 +74,6 @@ fun FinanceToolsScreen(prefs: SharedPreferences) {
     var message by remember { mutableStateOf("") }
     var month by remember { mutableStateOf(YearMonth.now()) }
     var refresh by remember { mutableIntStateOf(0) }
-
-    DisposableEffect(prefs, autoBackup) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
-            if (autoBackup && key != "backup_automatico_ativo") writeAutomaticBackup(context, changed)
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        if (autoBackup) writeAutomaticBackup(context, prefs)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
