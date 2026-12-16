@@ -27,3 +27,6 @@ Build de validação da assinatura permanente: configuração dos Secrets atuali
 
 
 Validação da nova chave de assinatura: workflow acionado após atualização dos Repository Secrets.
+
+
+Validação da assinatura: atualização do Secret Base64 informada pelo mantenedor; executar nova compilação Release.
