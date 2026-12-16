@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(18.dp))
                         Text("MEU FINANCEIRO", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                         when (tab) {
-                            0 -> Dashboard(income, expenses, entries, money)
+                            0 -> Dashboard(income, expenses, entries, money, prefs)
                             1 -> CalendarScreen(entries, money)
                             2 -> EntriesScreen(entries, money)
                             3 -> FinanceBillsScreen(this@MainActivity, prefs)
@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Dashboard(income: Double, expenses: Double, entries: List<Entry>, money: NumberFormat) {
+private fun Dashboard(income: Double, expenses: Double, entries: List<Entry>, money: NumberFormat, prefs: android.content.SharedPreferences) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(16.dp))
         Text("Visão geral", fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -137,9 +137,90 @@ private fun Dashboard(income: Double, expenses: Double, entries: List<Entry>, mo
                 }
             }
         }
+        CommitmentsPanel(prefs, money)
         Text("Últimos lançamentos", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (entries.isEmpty()) EmptyState("Nenhum lançamento ainda", "Toque no botão + para registrar sua primeira receita ou despesa.")
         else entries.takeLast(5).reversed().forEach { EntryRow(it, money) }
+    }
+}
+
+
+@Composable
+private fun CommitmentsPanel(prefs: android.content.SharedPreferences, money: NumberFormat) {
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    val bills = remember(month, prefs.getString("bills_v2", "[]")) {
+        runCatching {
+            val a = JSONArray(prefs.getString("bills_v2", "[]"))
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.getJSONObject(i)
+                val date = LocalDate.parse(o.getString("date"))
+                if (YearMonth.from(date) == month) (o.optDouble("amount") to o.optBoolean("paid", false)) else null
+            }
+        }.getOrDefault(emptyList())
+    }
+    val loans = remember(month, prefs.getString("loans_v1", "[]")) {
+        runCatching {
+            val a = JSONArray(prefs.getString("loans_v1", "[]"))
+            (0 until a.length()).flatMap { i ->
+                val parts = a.getJSONObject(i).optJSONArray("installments") ?: JSONArray()
+                (0 until parts.length()).mapNotNull { j ->
+                    val part = parts.getJSONObject(j)
+                    val date = LocalDate.parse(part.getString("dueDate"))
+                    if (YearMonth.from(date) == month) part.optDouble("amount") to part.optBoolean("paid", false) else null
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+    val cards = remember(month, prefs.getString("buys_v2", "[]")) {
+        runCatching {
+            val a = JSONArray(prefs.getString("buys_v2", "[]"))
+            (0 until a.length()).sumOf { i ->
+                val o = a.getJSONObject(i)
+                val first = YearMonth.parse(o.getString("first"))
+                val parts = o.optInt("parts", 1).coerceAtLeast(1)
+                if (month >= first && month < first.plusMonths(parts.toLong())) o.optDouble("total") / parts else 0.0
+            }
+        }.getOrDefault(0.0)
+    }
+    val billsPending = bills.filterNot { it.second }.sumOf { it.first }
+    val billsPaid = bills.filter { it.second }.sumOf { it.first }
+    val loansPending = loans.filterNot { it.second }.sumOf { it.first }
+    val loansPaid = loans.filter { it.second }.sumOf { it.first }
+    val pending = billsPending + loansPending + cards
+    val paid = billsPaid + loansPaid
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Compromissos do mês", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹ Anterior") }
+                Text(month.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", Locale("pt", "BR"))), fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { month = month.plusMonths(1) }) { Text("Próximo ›") }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text("Pendente / previsto", color = Muted, fontSize = 11.sp)
+                    Text(money.format(pending), color = Color(0xFFFFB86B), fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Já pago", color = Muted, fontSize = 11.sp)
+                    Text(money.format(paid), color = Mint, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                }
+            }
+            HorizontalDivider(color = Color.DarkGray)
+            CommitmentLine("Contas pendentes", billsPending, money)
+            CommitmentLine("Parcelas de empréstimos", loansPending, money)
+            CommitmentLine("Cartões previstos", cards, money)
+            CommitmentLine("Contas e empréstimos pagos", paid, money, Mint)
+            Text("Cartões são valores previstos pelas compras parceladas cadastradas; não são marcados como pagos neste painel.", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun CommitmentLine(label: String, amount: Double, money: NumberFormat, color: Color = Color.White) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Text(money.format(amount), color = color, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     }
 }
 
