@@ -78,6 +78,16 @@ fun FinanceToolsScreen(prefs: SharedPreferences) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var refresh by remember { mutableIntStateOf(0) }
 
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "buys_v2" || key == "cards_v2" || key == "bills_v2" || key == "loans_v1" || key == "entries") {
+                refresh++
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             runCatching {
