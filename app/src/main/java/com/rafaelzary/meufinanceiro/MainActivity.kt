@@ -36,9 +36,18 @@ private val Muted = Color(0xFF9AABAA)
 data class Entry(val title: String, val amount: Double, val date: String, val income: Boolean)
 
 class MainActivity : ComponentActivity() {
+    private var financeBackupListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("meu_financeiro", MODE_PRIVATE)
+        financeBackupListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            if (key != "backup_automatico_ativo" && changed.getBoolean("backup_automatico_ativo", true)) {
+                writeAutomaticBackup(this, changed)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(financeBackupListener)
+        if (prefs.getBoolean("backup_automatico_ativo", true)) writeAutomaticBackup(this, prefs)
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 700)
