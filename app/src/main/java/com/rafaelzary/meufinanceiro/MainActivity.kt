@@ -81,8 +81,8 @@ class MainActivity : ComponentActivity() {
                             0 -> Dashboard(income, expenses, entries, money)
                             1 -> CalendarScreen(entries, money)
                             2 -> EntriesScreen(entries, money)
-                            3 -> PlaceholderScreen("Contas futuras", "Cadastre vencimentos e configure alertas individuais para cada conta.")
-                            else -> PlaceholderScreen("Cartões de crédito", "Cadastre cartões, fechamento, vencimento e compras parceladas.")
+                            3 -> FinanceBillsScreen(this@MainActivity, prefs)
+                            else -> FinanceCardsScreen(this@MainActivity, prefs)
                         }
                     }
                 }
