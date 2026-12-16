@@ -177,7 +177,20 @@ fun FinanceToolsScreen(prefs: SharedPreferences) {
                 ReportLine("Saldo do mês", toolMoney(income - expenses), toolMint)
                 ReportLine("Faturas de cartão previstas", toolMoney(cardInstallments.sum()))
                 ReportLine("Contas não pagas no mês", toolMoney(unpaidBills.sumOf { it.first }))
-                val loanPayments = remember(refresh, prefs.getString("loans_v1", "[]")) {\n                    runCatching {\n                        val a = JSONArray(prefs.getString("loans_v1", "[]"))\n                        (0 until a.length()).flatMap { i ->\n                            val parts = a.getJSONObject(i).optJSONArray("installments") ?: JSONArray()\n                            (0 until parts.length()).mapNotNull { j ->\n                                val p = parts.getJSONObject(j)\n                                if (!p.optBoolean("paid", false) && runCatching { YearMonth.from(LocalDate.parse(p.getString("dueDate"))) == month }.getOrDefault(false)) p.optDouble("amount", 0.0) else null\n                            }\n                        }\n                    }.getOrDefault(emptyList())\n                }\n                ReportLine("Parcelas de empréstimos em aberto", toolMoney(loanPayments.sum()))\n                Text("Faturas, contas e parcelas de empréstimos são exibidas separadamente dos lançamentos para evitar somar valores duas vezes.", color = toolMuted, fontSize = 11.sp)
+                val loanPayments = remember(refresh, prefs.getString("loans_v1", "[]")) {
+                    runCatching {
+                        val a = JSONArray(prefs.getString("loans_v1", "[]"))
+                        (0 until a.length()).flatMap { i ->
+                            val parts = a.getJSONObject(i).optJSONArray("installments") ?: JSONArray()
+                            (0 until parts.length()).mapNotNull { j ->
+                                val p = parts.getJSONObject(j)
+                                if (!p.optBoolean("paid", false) && runCatching { YearMonth.from(LocalDate.parse(p.getString("dueDate"))) == month }.getOrDefault(false)) p.optDouble("amount", 0.0) else null
+                            }
+                        }
+                    }.getOrDefault(emptyList())
+                }
+                ReportLine("Parcelas de empréstimos em aberto", toolMoney(loanPayments.sum()))
+                Text("Faturas, contas e parcelas de empréstimos são exibidas separadamente dos lançamentos para evitar somar valores duas vezes.", color = toolMuted, fontSize = 11.sp)
             }
         }
         if (message.isNotBlank()) Text(message, color = toolMint, fontSize = 12.sp)
