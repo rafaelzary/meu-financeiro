@@ -37,6 +37,7 @@ internal fun makeBackup(prefs: SharedPreferences): String {
         .put("cards_v2", JSONArray(prefs.getString("cards_v2", "[]")))
         .put("buys_v2", JSONArray(prefs.getString("buys_v2", "[]")))
         .put("bills_v2", JSONArray(prefs.getString("bills_v2", "[]")))
+        .put("loans_v1", JSONArray(prefs.getString("loans_v1", "[]")))
         .toString(2)
 }
 
@@ -55,11 +56,13 @@ private fun restoreBackup(prefs: SharedPreferences, raw: String): Boolean {
         val cards = root.optJSONArray("cards_v2") ?: JSONArray()
         val buys = root.optJSONArray("buys_v2") ?: JSONArray()
         val bills = root.optJSONArray("bills_v2") ?: JSONArray()
+        val loans = root.optJSONArray("loans_v1") ?: JSONArray()
         prefs.edit()
             .putString("entries", entries.toString())
             .putString("cards_v2", cards.toString())
             .putString("buys_v2", buys.toString())
             .putString("bills_v2", bills.toString())
+            .putString("loans_v1", loans.toString())
             .apply()
         true
     }.getOrDefault(false)
@@ -174,7 +177,7 @@ fun FinanceToolsScreen(prefs: SharedPreferences) {
                 ReportLine("Saldo do mês", toolMoney(income - expenses), toolMint)
                 ReportLine("Faturas de cartão previstas", toolMoney(cardInstallments.sum()))
                 ReportLine("Contas não pagas no mês", toolMoney(unpaidBills.sumOf { it.first }))
-                Text("Faturas e contas são exibidas separadamente dos lançamentos para evitar somar valores duas vezes.", color = toolMuted, fontSize = 11.sp)
+                val loanPayments = remember(refresh, prefs.getString("loans_v1", "[]")) {\n                    runCatching {\n                        val a = JSONArray(prefs.getString("loans_v1", "[]"))\n                        (0 until a.length()).flatMap { i ->\n                            val parts = a.getJSONObject(i).optJSONArray("installments") ?: JSONArray()\n                            (0 until parts.length()).mapNotNull { j ->\n                                val p = parts.getJSONObject(j)\n                                if (!p.optBoolean("paid", false) && runCatching { YearMonth.from(LocalDate.parse(p.getString("dueDate"))) == month }.getOrDefault(false)) p.optDouble("amount", 0.0) else null\n                            }\n                        }\n                    }.getOrDefault(emptyList())\n                }\n                ReportLine("Parcelas de empréstimos em aberto", toolMoney(loanPayments.sum()))\n                Text("Faturas, contas e parcelas de empréstimos são exibidas separadamente dos lançamentos para evitar somar valores duas vezes.", color = toolMuted, fontSize = 11.sp)
             }
         }
         if (message.isNotBlank()) Text(message, color = toolMint, fontSize = 12.sp)
