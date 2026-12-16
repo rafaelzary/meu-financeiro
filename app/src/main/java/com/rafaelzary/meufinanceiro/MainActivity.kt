@@ -76,8 +76,8 @@ class MainActivity : ComponentActivity() {
                     },
                     bottomBar = {
                         NavigationBar(containerColor = Panel) {
-                            val labels = listOf("Início", "Calendário", "Lançamentos", "Contas", "Cartões", "Relatórios")
-                            val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.ReceiptLong, Icons.Default.Notifications, Icons.Default.CreditCard, Icons.Default.Assessment)
+                            val labels = listOf("Início", "Calendário", "Lançamentos", "Contas", "Cartões", "Empréstimos", "Relatórios")
+                            val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.ReceiptLong, Icons.Default.Notifications, Icons.Default.CreditCard, Icons.Default.AccountBalance, Icons.Default.Assessment)
                             labels.forEachIndexed { index, label ->
                                 NavigationBarItem(
                                     selected = tab == index,
@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                             2 -> EntriesScreen(entries, money)
                             3 -> FinanceBillsScreen(this@MainActivity, prefs)
                             4 -> FinanceCardsScreen(this@MainActivity, prefs)
+                            5 -> FinanceLoansScreen(prefs)
                             else -> FinanceToolsScreen(prefs)
                         }
                     }
