@@ -59,14 +59,16 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     containerColor = Bg,
                     floatingActionButton = {
-                        FloatingActionButton(onClick = { showAdd = true }, containerColor = Mint, contentColor = Bg) {
-                            Icon(Icons.Default.Add, contentDescription = "Adicionar lançamento")
+                        if (tab in 0..2) {
+                            FloatingActionButton(onClick = { showAdd = true }, containerColor = Mint, contentColor = Bg) {
+                                Icon(Icons.Default.Add, contentDescription = "Adicionar lançamento")
+                            }
                         }
                     },
                     bottomBar = {
                         NavigationBar(containerColor = Panel) {
-                            val labels = listOf("Início", "Calendário", "Lançamentos", "Contas", "Cartões")
-                            val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.ReceiptLong, Icons.Default.Notifications, Icons.Default.CreditCard)
+                            val labels = listOf("Início", "Calendário", "Lançamentos", "Contas", "Cartões", "Relatórios")
+                            val icons = listOf(Icons.Default.Home, Icons.Default.CalendarMonth, Icons.Default.ReceiptLong, Icons.Default.Notifications, Icons.Default.CreditCard, Icons.Default.Assessment)
                             labels.forEachIndexed { index, label ->
                                 NavigationBarItem(
                                     selected = tab == index,
@@ -86,7 +88,8 @@ class MainActivity : ComponentActivity() {
                             1 -> CalendarScreen(entries, money)
                             2 -> EntriesScreen(entries, money)
                             3 -> FinanceBillsScreen(this@MainActivity, prefs)
-                            else -> FinanceCardsScreen(this@MainActivity, prefs)
+                            4 -> FinanceCardsScreen(this@MainActivity, prefs)
+                            else -> FinanceToolsScreen(prefs)
                         }
                     }
                 }
