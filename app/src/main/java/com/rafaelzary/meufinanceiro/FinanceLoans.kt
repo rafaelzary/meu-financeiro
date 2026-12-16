@@ -48,7 +48,7 @@ fun FinanceLoansScreen(prefs: android.content.SharedPreferences) {
         Text("Empréstimos", fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Card(colors = CardDefaults.cardColors(containerColor = loanPanel)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("TOTAL QUE VOCÊ PEGOU", color = loanMuted, fontSize = 11.sp)
+                Text("TOTAL A DEVOLVER", color = loanMuted, fontSize = 11.sp)
                 Text(loanCash(totalBorrowed), color = loanMint, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Text("Parcelas ainda em aberto", color = loanMuted, fontSize = 12.sp)
@@ -65,7 +65,7 @@ fun FinanceLoansScreen(prefs: android.content.SharedPreferences) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Icon(Icons.Default.AccountBalance, contentDescription = null, tint = loanMint)
                     Text("Nenhum empréstimo cadastrado", fontWeight = FontWeight.Bold)
-                    Text("Cadastre o valor recebido e depois informe cada prestação e seu vencimento.", color = loanMuted, fontSize = 12.sp)
+                    Text("Informe o total a devolver, a quantidade de parcelas e o primeiro vencimento. O aplicativo calcula as parcelas automaticamente.", color = loanMuted, fontSize = 12.sp)
                 }
             }
         } else {
@@ -77,7 +77,7 @@ fun FinanceLoansScreen(prefs: android.content.SharedPreferences) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(Modifier.weight(1f)) {
                                     Text(loan.lender, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                    Text("Valor recebido: " + loanCash(loan.principal), color = loanMint)
+                                    Text("Total a devolver: " + loanCash(loan.principal), color = loanMint)
                                     if (loan.notes.isNotBlank()) Text(loan.notes, color = loanMuted, fontSize = 12.sp)
                                 }
                                 IconButton(onClick = { persist(loans.filterNot { it.id == loan.id }) }) {
@@ -123,8 +123,16 @@ fun FinanceLoansScreen(prefs: android.content.SharedPreferences) {
 
     if (showLoanForm) LoanForm(
         close = { showLoanForm = false },
-        save = { lender, principal, notes ->
-            persist(loans + LoanItem(System.currentTimeMillis(), lender, principal, notes, emptyList()))
+        save = { lender, total, count, firstDate, notes ->
+            val start = LocalDate.parse(firstDate)
+            val cents = kotlin.math.round(total * 100).toLong()
+            val base = cents / count
+            val remainder = cents % count
+            val generated = (0 until count).map { index ->
+                val due = start.plusMonths(index.toLong())
+                LoanInstallment(System.nanoTime() + index, (base + if (index < remainder) 1 else 0) / 100.0, due.toString(), false)
+            }
+            persist(loans + LoanItem(System.currentTimeMillis(), lender, total, notes, generated))
             showLoanForm = false
         }
     )
@@ -140,26 +148,32 @@ fun FinanceLoansScreen(prefs: android.content.SharedPreferences) {
 }
 
 @Composable
-private fun LoanForm(close: () -> Unit, save: (String, Double, String) -> Unit) {
+private fun LoanForm(close: () -> Unit, save: (String, Double, Int, String, String) -> Unit) {
     var lender by remember { mutableStateOf("") }
-    var principal by remember { mutableStateOf("") }
+    var total by remember { mutableStateOf("") }
+    var count by remember { mutableStateOf("1") }
+    var firstDate by remember { mutableStateOf(LocalDate.now().plusMonths(1).toString()) }
     var notes by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = close,
         title = { Text("Novo empréstimo") },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(lender, { lender = it }, label = { Text("Banco ou pessoa") }, singleLine = true)
-            OutlinedTextField(principal, { principal = it }, label = { Text("Valor recebido (R$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(total, { total = it }, label = { Text("Valor total a devolver (R$)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+            OutlinedTextField(count, { count = it }, label = { Text("Número de parcelas") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+            OutlinedTextField(firstDate, { firstDate = it }, label = { Text("Vencimento da 1ª parcela (AAAA-MM-DD)") }, singleLine = true)
             OutlinedTextField(notes, { notes = it }, label = { Text("Observações (opcional)") }, singleLine = true)
+            Text("As parcelas serão distribuídas mensalmente. Eventuais centavos de diferença serão ajustados nas primeiras parcelas.", color = loanMuted, fontSize = 11.sp)
         } },
         confirmButton = { TextButton(onClick = {
-            val value = principal.replace(",", ".").toDoubleOrNull()
-            if (lender.isNotBlank() && value != null && value > 0) save(lender.trim(), value, notes.trim())
-        }) { Text("Salvar") } },
+            val value = total.replace(",", ".").toDoubleOrNull()
+            val parts = count.toIntOrNull()
+            if (lender.isNotBlank() && value != null && value > 0 && parts != null && parts in 1..600 && runCatching { LocalDate.parse(firstDate) }.isSuccess)
+                save(lender.trim(), value, parts, firstDate, notes.trim())
+        }) { Text("Gerar parcelas") } },
         dismissButton = { TextButton(onClick = close) { Text("Cancelar") } }
     )
 }
-
 @Composable
 private fun InstallmentForm(close: () -> Unit, save: (Double, String) -> Unit) {
     var amount by remember { mutableStateOf("") }
