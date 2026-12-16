@@ -21,3 +21,6 @@ O workflow **Android APK** em Actions compila o projeto e publica o APK como art
 
 ## Assinatura de versões
 O workflow usa os Repository Secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` e `SIGNING_KEY_PASSWORD` para gerar APKs Release assinados com a chave permanente.
+
+
+Build de validação da assinatura permanente: configuração dos Secrets atualizada em 16/12/2026.
