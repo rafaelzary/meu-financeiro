@@ -20,21 +20,30 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build signed release or debug fallback
+      - name: Validate signing credentials and build release
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/meu-financeiro-release.jks"
-            export SIGNING_KEYSTORE_PATH="$RUNNER_TEMP/meu-financeiro-release.jks"
-            gradle assembleRelease
-          else
-            echo "Signing secrets not configured; building debug APK only."
-            gradle assembleDebug
+          set -euo pipefail
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$SIGNING_STORE_PASSWORD" ] || [ -z "$SIGNING_KEY_ALIAS" ] || [ -z "$SIGNING_KEY_PASSWORD" ]; then
+            echo "::error::Um ou mais Secrets de assinatura estão vazios ou não foram disponibilizados ao workflow."
+            exit 1
           fi
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/meu-financeiro-release.jks"
+          echo "Verificando senha do keystore..."
+          keytool -list -keystore "$RUNNER_TEMP/meu-financeiro-release.jks" -storepass "$SIGNING_STORE_PASSWORD" >/dev/null
+          echo "Senha do keystore válida."
+          echo "Verificando alias..."
+          keytool -list -keystore "$RUNNER_TEMP/meu-financeiro-release.jks" -storepass "$SIGNING_STORE_PASSWORD" -alias "$SIGNING_KEY_ALIAS" >/dev/null
+          echo "Alias encontrado."
+          echo "Verificando senha da chave..."
+          keytool -certreq -keystore "$RUNNER_TEMP/meu-financeiro-release.jks" -storepass "$SIGNING_STORE_PASSWORD" -keypass "$SIGNING_KEY_PASSWORD" -alias "$SIGNING_KEY_ALIAS" -file "$RUNNER_TEMP/signing-check.csr" >/dev/null
+          echo "Senha da chave válida."
+          export SIGNING_KEYSTORE_PATH="$RUNNER_TEMP/meu-financeiro-release.jks"
+          gradle assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
