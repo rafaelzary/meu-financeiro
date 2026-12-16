@@ -17,3 +17,7 @@ O workflow **Android APK** em Actions compila o projeto e publica o APK como art
 3. Contas futuras com alertas individuais.
 4. Cartões, fechamento de fatura e parcelamentos.
 5. Backup manual e automático, relatórios e temas.
+
+
+## Assinatura de versões
+O workflow usa os Repository Secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` e `SIGNING_KEY_PASSWORD` para gerar APKs Release assinados com a chave permanente.
