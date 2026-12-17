@@ -136,19 +136,19 @@ fun FinanceToolsScreen(prefs: SharedPreferences) {
             }
         }.getOrDefault(emptyList())
     }.filter { pair -> runCatching { YearMonth.from(LocalDate.parse(pair.second)) == month }.getOrDefault(false) }
-    val cardInstallments = remember(refresh, prefs.getString("buys_v2", "[]")) {
-        runCatching {
-            val a = JSONArray(prefs.getString("buys_v2", "[]"))
-            (0 until a.length()).flatMap { i ->
-                val o = a.getJSONObject(i)
-                val first = YearMonth.parse(o.getString("first"))
-                val parts = o.getInt("parts").coerceAtLeast(1)
-                (0 until parts).mapNotNull { index ->
-                    if (first.plusMonths(index.toLong()) == month) o.getDouble("total") / parts else null
-                }
+    // Lê as compras diretamente das preferências em cada recomposição do relatório.
+    // Assim o total não depende de uma lista lembrada de uma visita anterior à tela.
+    val cardInstallments = runCatching {
+        val a = JSONArray(prefs.getString("buys_v2", "[]"))
+        (0 until a.length()).flatMap { i ->
+            val o = a.getJSONObject(i)
+            val first = YearMonth.parse(o.getString("first"))
+            val parts = o.getInt("parts").coerceAtLeast(1)
+            (0 until parts).mapNotNull { index ->
+                if (first.plusMonths(index.toLong()) == month) o.getDouble("total") / parts else null
             }
-        }.getOrDefault(emptyList())
-    }
+        }
+    }.getOrDefault(emptyList())
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Relatórios e segurança", fontSize = 24.sp, fontWeight = FontWeight.Bold)
